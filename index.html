@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code2Bench Leaderboard</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;400&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css" />
+
+  <!-- ECharts & PapaParse -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.3.3/dist/echarts.min.js"></script>
+
+  <style>
+    body {
+      font-family: "JetBrains Mono", monospace;
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    #content {
+      width: 75%;
+    }
+
+    th, td {
+      text-align: left;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+
+    #notes {
+      font-size: 1em;
+    }
+
+    #notes h3 {
+      margin-top: 1em;
+      font-size: 2em;
+      text-align: center;
+    }
+
+    #notes li {
+      font-size: 1.2em;
+      font-weight: 300;
+      margin: 1em;
+    }
+
+    .form-select {
+      font-size: 1em;
+    }
+
+    @media screen and (max-width: 1400px) {
+      body {
+        font-size: 1.6vw;
+      }
+
+      #content {
+        width: 100%;
+      }
+
+      h1 {
+        font-size: 2em;
+      }
+
+      h2 {
+        font-size: 1.6em;
+      }
+
+      h3 {
+        font-size: 1.2em;
+      }
+
+      table {
+        font-size: small;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="content" class="container-fluid d-flex flex-column align-items-center gap-3">
+    <h1 class="text-nowrap mt-5">🏆 Code2Bench-2509 benchmark 🏆</h1>
+    <h3 class="fw-light text-nowrap">
+      <small>Code2Bench: Scaling Source and Rigor for Dynamic Benchmark Construction<br /></small>
+    </h3>
+    <h3 class="fw-light text-nowrap">
+      <small>Our source code is available on GitHub</small>
+    </h3>
+    <div class="d-flex flex-row justify-content-center gap-3">
+      <a href="https://github.com/Code2Bench/Code2Bench">
+        <img src="https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&logo=github&logoColor=white"
+          alt="github" class="img-fluid" />
+      </a>
+    </div>
+
+    <!-- Updated Benchmark Buttons -->
+    <div class="btn-group" role="group" id="Benchmark">
+      <input type="radio" class="btn-check" name="btnradio" id="SC-Python" />
+      <label class="btn btn-outline-primary" for="SC-Python">SC-Python</label>
+
+      <input type="radio" class="btn-check" name="btnradio" id="WSC-Python" />
+      <label class="btn btn-outline-primary" for="WSC-Python">WSC-Python</label>
+
+      <input type="radio" class="btn-check" name="btnradio" id="SC-Java" />
+      <label class="btn btn-outline-primary" for="SC-Java">SC-Java</label>
+
+      <input type="radio" class="btn-check" name="btnradio" id="Average" checked />
+      <label class="btn btn-outline-primary" for="Average">Average</label>
+    </div>
+
+    <div id="chart" style="width: 100%; height: 600px"></div>
+
+    <div class="container-fluid d-flex flex-row flex-nowrap">
+      <div class="container-fluid d-flex flex-column align-items-center">
+        <label for="plused" class="text-success mb-3">⚡Ranks⚡</label>
+        <table id="plused"
+          class="table table-responsive table-striped table-bordered flex-shrink-1 border border-success border-3">
+        </table>
+      </div>
+    </div>
+
+    <div id="notes">
+      <h3>📝 Notes</h3>
+      <div class="inline-block mt-3">
+        <ol>
+          <li>
+            SC-Python: Strongly Constrained Python tasks (217 problems).
+          </li>
+          <li>
+            WSC-Python: Weakly Structured Constrained Python tasks (194 problems).
+          </li>
+          <li>
+            SC-Java: Strongly Constrained Java tasks (249 problems).
+          </li>
+          <li>
+            For code completion generation, we adopted greedy decoding (temperature = 0) for Pass@1 evaluation.
+          </li>
+          <li>
+            Open-source models with fewer than 32B parameters were hosted locally using vLLM; larger/proprietary models were accessed via official APIs.
+          </li>
+          <!-- <li>
+            If you want to learn specific information about the projects used by CODE2BENCH-2505, please click <a href="projects.html">here</a>.
+          </li> -->
+        </ol>
+      </div>
+    </div>
+
+    <div id="notes">
+      <h3>🙏 Acknowledgements</h3>
+      <span>We thank the EvalPlus team for providing the leaderboard template.</span>
+    </div>
+  </div>
+
+  <script>
+    const plusedTable = document.getElementById("plused");
+    const chartDom = document.getElementById("chart");
+    const chart = echarts.init(chartDom);
+
+    // Define the three metrics
+    const LANGUAGES = ["SC-Python", "WSC-Python", "SC-Java"];
+
+    const calcAverage = (passObj) => {
+      const values = LANGUAGES
+        .map(lang => passObj[lang])
+        .filter(v => v != null && !isNaN(v));
+      return values.length ? parseFloat((values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)) : null;
+    };
+
+    let globalData = [];
+
+    // Load results.json
+    fetch("results.json")
+      .then(response => {
+        if (!response.ok) throw new Error("Network response was not ok");
+        return response.json();
+      })
+      .then(data => {
+        // Add average and convert to array
+        globalData = Object.entries(data).map(([model, info]) => {
+          const avg = calcAverage(info["pass@1"]);
+          return {
+            Model: model,
+            ...info,
+            "pass@1": { ...info["pass@1"], average: avg }
+          };
+        });
+
+        // Trigger default view
+        document.getElementById("Average")?.click();
+      })
+      .catch(err => {
+        console.error("Failed to load results.json:", err);
+        alert("Failed to load data from results.json. Please ensure the file exists and is valid JSON.");
+      });
+
+    const clearTable = () => {
+      plusedTable.innerHTML = "";
+    };
+
+    const displayTable = (table, scoreKey) => {
+      const filtered = globalData
+        .filter(row => row["pass@1"][scoreKey] != null)
+        .sort((a, b) => b["pass@1"][scoreKey] - a["pass@1"][scoreKey]);
+
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      headerRow.innerHTML = `<th>#</th><th>Model</th><th>pass@1</th>`;
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      filtered.forEach((row, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? "🥇 " : rank === 2 ? "🥈 " : rank === 3 ? "🥉 " : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${rank}</td>
+          <td class="d-flex flex-nowrap">
+            ${medal}<span class="link-underline-primary text-nowrap">${row.Model}</span>
+          </td>
+          <td class="text-success">${row["pass@1"][scoreKey]}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+    };
+
+    const displayChart = (scoreKey) => {
+      const data = globalData
+        .filter(m => m["pass@1"][scoreKey] != null && m.size != null)
+        .sort((a, b) => b["pass@1"][scoreKey] - a["pass@1"][scoreKey]);
+
+      if (data.length === 0) {
+        chart.setOption({ series: [] }, true);
+        return;
+      }
+
+      const sizeList = [...new Set(data.map(m => Math.round(m.size)))].sort((a, b) => a - b);
+      const maxPass = Math.max(...data.map(m => m["pass@1"][scoreKey]));
+
+      const seriesData = data.map(model => ({
+        name: model.Model,
+        value: [`${Math.round(model.size)}`, model["pass@1"][scoreKey]],
+        itemStyle: { opacity: 0.2 }
+      }));
+
+      // Find best model per size bucket
+      const bestPerSize = {};
+      data.forEach(model => {
+        const s = Math.round(model.size);
+        if (!bestPerSize[s] || model["pass@1"][scoreKey] > bestPerSize[s]["pass@1"][scoreKey]) {
+          bestPerSize[s] = model;
+        }
+      });
+
+      // Apply highlighting and labels
+      const offsets = sizeList.length === 1 
+        ? [[0, -15]] 
+        : [[50, 0]].concat(Array(sizeList.length - 2).fill([0, 0])).concat([[-50, 0]]);
+
+      seriesData.forEach(point => {
+        const model = globalData.find(m => m.Model === point.name);
+        const roundedSize = Math.round(model.size);
+        if (bestPerSize[roundedSize]?.Model === model.Model) {
+          point.itemStyle.opacity = 1.0;
+          point.label = {
+            show: true,
+            position: "top",
+            offset: offsets[sizeList.indexOf(roundedSize)] || [0, 0],
+            formatter: point.name,
+            color: "inherit"
+          };
+        }
+      });
+
+      const option = {
+        legend: { data: ["pass@1"] },
+        grid: { left: "10%", right: "10%", bottom: "15%", containLabel: true },
+        xAxis: {
+          name: "Act. Size",
+          type: "category",
+          data: sizeList,
+          axisLabel: { formatter: (v) => v + "B" }
+        },
+        yAxis: {
+          name: "PASS@1 (greedy decoding)",
+          type: "value",
+          max: Math.ceil(maxPass / 10) * 10,
+          splitLine: { lineStyle: { type: "dashed" } }
+        },
+        tooltip: { trigger: "item" },
+        series: [{
+          type: "scatter",
+          data: seriesData,
+          itemStyle: { color: "#5470c6" }
+        }]
+      };
+
+      chart.setOption(option, true);
+    };
+
+    // Helper to bind radio buttons
+    const bindButton = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("click", () => {
+          clearTable();
+          displayTable(plusedTable, key);
+          displayChart(key);
+        });
+      }
+    };
+
+    bindButton("SC-Python", "SC-Python");
+    bindButton("WSC-Python", "WSC-Python");
+    bindButton("SC-Java", "SC-Java");
+    bindButton("Average", "average");
+
+    window.addEventListener("resize", () => {
+      chart.resize();
+    });
+  </script>
+</body>
+</html>

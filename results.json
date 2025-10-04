@@ -1,0 +1,82 @@
+{
+  "Claude-Sonnet-4": {
+    "pass@1": {
+      "SC-Python": 40.1,
+      "WSC-Python": 38.7,
+      "SC-Java": 47.4
+    },
+    "size": 45
+  },
+  "Gemini2.5-Flash": {
+    "pass@1": {
+      "SC-Python": 37.8,
+      "WSC-Python": 36.6,
+      "SC-Java": 45.0
+    },
+    "size": 60
+  },
+  "DeepSeek-V3": {
+    "pass@1": {
+      "SC-Python": 34.6,
+      "WSC-Python": 37.6,
+      "SC-Java": 47.8
+    },
+    "size": 671
+  },
+  "Qwen3-235b-a22b": {
+    "pass@1": {
+      "SC-Python": 34.6,
+      "WSC-Python": 36.6,
+      "SC-Java": 46.6
+    },
+    "size": 235
+  },
+  "LLAMA-4-scout": {
+    "pass@1": {
+      "SC-Python": 25.8,
+      "WSC-Python": 32.5,
+      "SC-Java": 44.2
+    },
+    "size": 109
+  },
+  "Qwen3-32B": {
+    "pass@1": {
+      "SC-Python": 31.3,
+      "WSC-Python": 34.5,
+      "SC-Java": 43.0
+    },
+    "size": 32
+  },
+  "Mistral-Small-3.1-24B": {
+    "pass@1": {
+      "SC-Python": 30.4,
+      "WSC-Python": 38.7,
+      "SC-Java": 43.4
+    },
+    "size": 24
+  },
+  "Qwen3-8b": {
+    "pass@1": {
+      "SC-Python": 25.3,
+      "WSC-Python": 34.0,
+      "SC-Java": 39.0
+    },
+    "size": 8
+  },
+  "Gemma-3n-e4b-it": {
+    "pass@1": {
+      "SC-Python": 22.6,
+      "WSC-Python": 26.3,
+      "SC-Java": 34.5
+    },
+    "size": 4
+  },
+  "Qwen3-1.7b": {
+    "pass@1": {
+      "SC-Python": 14.3,
+      "WSC-Python": 16.5,
+      "SC-Java": 17.7
+    },
+    "size": 1.7
+  }
+}
